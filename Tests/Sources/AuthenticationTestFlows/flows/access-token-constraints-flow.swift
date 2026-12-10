@@ -37,7 +37,7 @@ extension AuthenticationFlowSuite {
                                 scope,
                             ],
                             methods: [
-                                .password,
+                                .pwd,
                             ],
                             assurances: [
                                 .multi_factor,
@@ -63,7 +63,7 @@ extension AuthenticationFlowSuite {
                 try Expect.equal(
                     constraints.required.methods,
                     [
-                        .password,
+                        .pwd,
                     ],
                     "access-token-constraints.required.methods"
                 )
@@ -127,8 +127,8 @@ extension AuthenticationFlowSuite {
                                 writeScope,
                             ],
                             methods: [
-                                .password,
-                                .totp,
+                                .pwd,
+                                .otp,
                             ],
                             assurances: [
                                 .multi_factor,
@@ -150,7 +150,7 @@ extension AuthenticationFlowSuite {
                             readScope,
                         ],
                         authenticationMethods: [
-                            .password,
+                            .pwd,
                         ],
                         authenticatedAt:
                             now.addingTimeInterval(
@@ -185,7 +185,7 @@ extension AuthenticationFlowSuite {
                         ),
                         .missing_authentication_methods(
                             [
-                                .totp,
+                                .otp,
                             ]
                         ),
                         .missing_assurances(
@@ -390,11 +390,11 @@ private func accessTokenConstraintClaims(
             ),
         issuer:
             AccessTokenIssuerIdentifier(
-                "https://auth.depaix.systems"
+                "https://auth.example.com"
             ),
         audience:
             AccessTokenAudienceIdentifier(
-                "api.depaix.systems"
+                "api.example.com"
             ),
         systemIdentity:
             SystemIdentityIdentifier(

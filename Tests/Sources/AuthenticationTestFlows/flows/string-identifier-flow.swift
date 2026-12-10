@@ -25,7 +25,7 @@ extension AuthenticationFlowSuite {
                 )
 
                 try Expect.equal(
-                    identifier.rawValue,
+                    identifier.raw,
                     "client:test-api",
                     "string-identifier.trimmed"
                 )
@@ -100,12 +100,12 @@ extension AuthenticationFlowSuite {
             ) {
                 let issuer =
                     try AccessTokenIssuerIdentifier(
-                        "  https://auth.depaix.systems  "
+                        "  https://auth.example.com  "
                     )
 
                 try Expect.equal(
-                    issuer.rawValue,
-                    "https://auth.depaix.systems",
+                    issuer.raw,
+                    "https://auth.example.com",
                     "string-identifier.token.trimmed"
                 )
 
@@ -113,7 +113,7 @@ extension AuthenticationFlowSuite {
                     "string-identifier.token.whitespace"
                 ) {
                     _ = try AccessTokenAudienceIdentifier(
-                        "api depaix"
+                        "api example"
                     )
                 }
             }

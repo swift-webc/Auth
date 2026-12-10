@@ -39,13 +39,13 @@ public struct AccessTokenClaims:
         issuedAt: Date,
         notBefore: Date,
         expiresAt: Date
-    ) throws {
+    ) throws(AccessTokenError) {
         guard
             authenticatedAt <= issuedAt,
             expiresAt > issuedAt,
             expiresAt >= notBefore
         else {
-            throw AccessTokenError.invalidTemporalClaims
+            throw .invalidTemporalClaims
         }
 
         self.tokenIdentifier = tokenIdentifier

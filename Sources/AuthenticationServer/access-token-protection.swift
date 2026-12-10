@@ -51,7 +51,7 @@ public struct AccessTokenProtection: Middleware {
                 encoded
             )
 
-            claims = try await verifier.verify(
+            claims = try verifier.verify(
                 token
             )
         } catch {

@@ -30,8 +30,8 @@ extension AuthenticationFlowSuite {
 
                 let authenticationMethods:
                     Set<AuthenticationMethod> = [
-                        .password,
-                        .totp,
+                        .pwd,
+                        .otp,
                     ]
 
                 let assurances:
@@ -39,7 +39,7 @@ extension AuthenticationFlowSuite {
                         .multi_factor,
                     ]
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client,
@@ -51,7 +51,7 @@ extension AuthenticationFlowSuite {
                     tokenIdentifier: identifier
                 )
 
-                let claims = try await fixture.verifier.verify(
+                let claims = try fixture.verifier.verify(
                     token
                 )
 
@@ -125,7 +125,7 @@ extension AuthenticationFlowSuite {
                 try await Expect.throwsError(
                     "access-token.authentication-time.future"
                 ) {
-                    _ = try await fixture.issuer.issue(
+                    _ = try fixture.issuer.issue(
                         systemIdentity: fixture.systemIdentity,
                         session: fixture.session,
                         client: fixture.client,
@@ -140,13 +140,13 @@ extension AuthenticationFlowSuite {
             Step("encoded token has three components") {
                 let fixture = try await accessTokenFixture()
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client
                 )
 
-                let componentCount = token.encoded.split(
+                let componentCount = token.raw.split(
                     separator: ".",
                     omittingEmptySubsequences: false
                 ).count
@@ -161,13 +161,13 @@ extension AuthenticationFlowSuite {
             Step("wrong public key is rejected") {
                 let fixture = try await accessTokenFixture()
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client
                 )
 
-                let wrongVerifier = try await AccessTokenVerifier(
+                let wrongVerifier = try AccessTokenVerifier(
                     verificationKeys: [
                         try rotatedVerificationKey(),
                     ],
@@ -177,7 +177,7 @@ extension AuthenticationFlowSuite {
                 try await Expect.throwsError(
                     "access-token.wrong-key"
                 ) {
-                    _ = try await wrongVerifier.verify(
+                    _ = try wrongVerifier.verify(
                         token
                     )
                 }
@@ -186,7 +186,7 @@ extension AuthenticationFlowSuite {
             Step("wrong issuer is rejected") {
                 let fixture = try await accessTokenFixture()
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client
@@ -194,13 +194,13 @@ extension AuthenticationFlowSuite {
 
                 let wrongPolicy = try AccessTokenPolicy(
                     issuer: AccessTokenIssuerIdentifier(
-                        "https://wrong.depaix.systems"
+                        "https://wrong.example.com"
                     ),
                     audience: fixture.policy.audience,
                     lifetimeSeconds: fixture.policy.lifetimeSeconds
                 )
 
-                let wrongVerifier = try await AccessTokenVerifier(
+                let wrongVerifier = try AccessTokenVerifier(
                     verificationKeys: [
                         try primaryVerificationKey(),
                     ],
@@ -210,7 +210,7 @@ extension AuthenticationFlowSuite {
                 try await Expect.throwsError(
                     "access-token.wrong-issuer"
                 ) {
-                    _ = try await wrongVerifier.verify(
+                    _ = try wrongVerifier.verify(
                         token
                     )
                 }
@@ -219,7 +219,7 @@ extension AuthenticationFlowSuite {
             Step("wrong audience is rejected") {
                 let fixture = try await accessTokenFixture()
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client
@@ -228,12 +228,12 @@ extension AuthenticationFlowSuite {
                 let wrongPolicy = try AccessTokenPolicy(
                     issuer: fixture.policy.issuer,
                     audience: AccessTokenAudienceIdentifier(
-                        "api.other.depaix.systems"
+                        "api.other.example.com"
                     ),
                     lifetimeSeconds: fixture.policy.lifetimeSeconds
                 )
 
-                let wrongVerifier = try await AccessTokenVerifier(
+                let wrongVerifier = try AccessTokenVerifier(
                     verificationKeys: [
                         try primaryVerificationKey(),
                     ],
@@ -243,7 +243,7 @@ extension AuthenticationFlowSuite {
                 try await Expect.throwsError(
                     "access-token.wrong-audience"
                 ) {
-                    _ = try await wrongVerifier.verify(
+                    _ = try wrongVerifier.verify(
                         token
                     )
                 }
@@ -252,7 +252,7 @@ extension AuthenticationFlowSuite {
             Step("expired token is rejected") {
                 let fixture = try await accessTokenFixture()
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client,
@@ -264,7 +264,7 @@ extension AuthenticationFlowSuite {
                 try await Expect.throwsError(
                     "access-token.expired"
                 ) {
-                    _ = try await fixture.verifier.verify(
+                    _ = try fixture.verifier.verify(
                         token
                     )
                 }
@@ -273,7 +273,7 @@ extension AuthenticationFlowSuite {
             Step("future not-before token is rejected") {
                 let fixture = try await accessTokenFixture()
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client,
@@ -285,7 +285,7 @@ extension AuthenticationFlowSuite {
                 try await Expect.throwsError(
                     "access-token.not-before"
                 ) {
-                    _ = try await fixture.verifier.verify(
+                    _ = try fixture.verifier.verify(
                         token
                     )
                 }
@@ -294,7 +294,7 @@ extension AuthenticationFlowSuite {
             Step("tampered payload is rejected") {
                 let fixture = try await accessTokenFixture()
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client
@@ -307,7 +307,7 @@ extension AuthenticationFlowSuite {
                 try await Expect.throwsError(
                     "access-token.tampered"
                 ) {
-                    _ = try await fixture.verifier.verify(
+                    _ = try fixture.verifier.verify(
                         tampered
                     )
                 }
@@ -316,12 +316,12 @@ extension AuthenticationFlowSuite {
             Step("verification supports key rotation") {
                 let primary = try await accessTokenFixture()
 
-                let rotatedIssuer = try await AccessTokenIssuer(
+                let rotatedIssuer = try AccessTokenIssuer(
                     signingKey: rotatedSigningKey(),
                     policy: primary.policy
                 )
 
-                let rotatingVerifier = try await AccessTokenVerifier(
+                let rotatingVerifier = try AccessTokenVerifier(
                     verificationKeys: [
                         try primaryVerificationKey(),
                         try rotatedVerificationKey(),
@@ -329,7 +329,7 @@ extension AuthenticationFlowSuite {
                     policy: primary.policy
                 )
 
-                let primaryToken = try await primary.issuer.issue(
+                let primaryToken = try primary.issuer.issue(
                     systemIdentity: primary.systemIdentity,
                     session: primary.session,
                     client: primary.client,
@@ -338,7 +338,7 @@ extension AuthenticationFlowSuite {
                     )
                 )
 
-                let rotatedToken = try await rotatedIssuer.issue(
+                let rotatedToken = try rotatedIssuer.issue(
                     systemIdentity: primary.systemIdentity,
                     session: primary.session,
                     client: primary.client,
@@ -347,11 +347,11 @@ extension AuthenticationFlowSuite {
                     )
                 )
 
-                let primaryClaims = try await rotatingVerifier.verify(
+                let primaryClaims = try rotatingVerifier.verify(
                     primaryToken
                 )
 
-                let rotatedClaims = try await rotatingVerifier.verify(
+                let rotatedClaims = try rotatingVerifier.verify(
                     rotatedToken
                 )
 
@@ -391,20 +391,20 @@ private struct AccessTokenFixture:
 private func accessTokenFixture() async throws -> AccessTokenFixture {
     let policy = try AccessTokenPolicy(
         issuer: AccessTokenIssuerIdentifier(
-            "https://auth.depaix.systems"
+            "https://auth.example.com"
         ),
         audience: AccessTokenAudienceIdentifier(
-            "api.depaix.systems"
+            "api.example.com"
         ),
         lifetimeSeconds: 300
     )
 
-    let issuer = try await AccessTokenIssuer(
+    let issuer = try AccessTokenIssuer(
         signingKey: primarySigningKey(),
         policy: policy
     )
 
-    let verifier = try await AccessTokenVerifier(
+    let verifier = try AccessTokenVerifier(
         verificationKeys: [
             primaryVerificationKey(),
         ],
@@ -446,7 +446,7 @@ private func roundedNow() -> Date {
 private func tamperPayload(
     _ token: AccessToken
 ) throws -> AccessToken {
-    var components = token.encoded
+    var components = token.raw
         .split(
             separator: ".",
             omittingEmptySubsequences: false
@@ -479,7 +479,7 @@ private func tamperPayload(
 }
 
 private func primarySigningKey() throws -> AccessTokenSigningKey {
-    try AccessTokenSigningKey(
+    try AccessTokenSigningKey.es256(
         identifier: AccessTokenKeyIdentifier(
             "auth-test-primary"
         ),
@@ -488,7 +488,7 @@ private func primarySigningKey() throws -> AccessTokenSigningKey {
 }
 
 private func primaryVerificationKey() throws -> AccessTokenVerificationKey {
-    try AccessTokenVerificationKey(
+    try AccessTokenVerificationKey.es256(
         identifier: AccessTokenKeyIdentifier(
             "auth-test-primary"
         ),
@@ -497,7 +497,7 @@ private func primaryVerificationKey() throws -> AccessTokenVerificationKey {
 }
 
 private func rotatedSigningKey() throws -> AccessTokenSigningKey {
-    try AccessTokenSigningKey(
+    try AccessTokenSigningKey.es256(
         identifier: AccessTokenKeyIdentifier(
             "auth-test-rotated"
         ),
@@ -506,7 +506,7 @@ private func rotatedSigningKey() throws -> AccessTokenSigningKey {
 }
 
 private func rotatedVerificationKey() throws -> AccessTokenVerificationKey {
-    try AccessTokenVerificationKey(
+    try AccessTokenVerificationKey.es256(
         identifier: AccessTokenKeyIdentifier(
             "auth-test-rotated"
         ),

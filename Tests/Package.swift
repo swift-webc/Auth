@@ -9,7 +9,7 @@ let package = Package(
     ],
     products: [
         .executable(
-            name: "authtest",
+            name: "t_auth",
             targets: [
                 "AuthenticationTestFlows",
             ]
@@ -44,6 +44,8 @@ let package = Package(
                 .product(name: "AuthenticationPassword", package: "Auth"),
                 .product(name: "AuthenticationToken", package: "Auth"),
                 .product(name: "AuthenticationServer", package: "Auth"),
+                .product(name: "AuthenticationSession", package: "Auth"),
+                .product(name: "AuthenticationFactor", package: "Auth"),
                 .product(
                     name: "HTTP",
                     package: "HTTP"

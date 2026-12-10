@@ -44,6 +44,18 @@ let package = Package(
                 "AuthenticationServer",
             ]
         ),
+        .library(
+            name: "AuthenticationSession",
+            targets: [
+                "AuthenticationSession",
+            ]
+        ),
+        .library(
+            name: "AuthenticationFactor",
+            targets: [
+                "AuthenticationFactor",
+            ]
+        ),
     ],
     dependencies: [
         .package(
@@ -51,8 +63,8 @@ let package = Package(
             exact: "0.11.0"
         ),
         .package(
-            url: "https://github.com/vapor/jwt-kit.git",
-            exact: "5.6.0"
+            url: "https://github.com/apple/swift-crypto.git",
+            "4.5.0" ..< "5.0.0"
         ),
         .package(
             url: "https://github.com/swift-webc/HTTP.git",
@@ -91,6 +103,10 @@ let package = Package(
             dependencies: [
                 "Authorization",
                 .product(
+                    name: "Crypto",
+                    package: "swift-crypto"
+                ),
+                .product(
                     name: "Primitives",
                     package: "Primitives"
                 ),
@@ -100,6 +116,14 @@ let package = Package(
             name: "AuthenticationPassword",
             dependencies: [
                 "Authentication",
+                .product(
+                    name: "Crypto",
+                    package: "swift-crypto"
+                ),
+                .product(
+                    name: "Primitives",
+                    package: "Primitives"
+                ),
                 .product(
                     name: "Sodium",
                     package: "swift-sodium"
@@ -112,8 +136,8 @@ let package = Package(
                 "Authorization",
                 "Authentication",
                 .product(
-                    name: "JWTKit",
-                    package: "jwt-kit"
+                    name: "Crypto",
+                    package: "swift-crypto"
                 ),
                 .product(
                     name: "Primitives",
@@ -134,6 +158,34 @@ let package = Package(
                 .product(
                     name: "Server",
                     package: "Server"
+                ),
+            ]
+        ),
+        .target(
+            name: "AuthenticationSession",
+            dependencies: [
+                "Authentication",
+                .product(
+                    name: "Crypto",
+                    package: "swift-crypto"
+                ),
+                .product(
+                    name: "Primitives",
+                    package: "Primitives"
+                ),
+            ]
+        ),
+        .target(
+            name: "AuthenticationFactor",
+            dependencies: [
+                "Authentication",
+                .product(
+                    name: "Crypto",
+                    package: "swift-crypto"
+                ),
+                .product(
+                    name: "Primitives",
+                    package: "Primitives"
                 ),
             ]
         ),

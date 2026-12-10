@@ -1,40 +1,20 @@
 import Authorization
 import Authentication
 import Foundation
-import JWTKit
 
+/// Signs access tokens with one key. Times are whole seconds, as they travel.
 public struct AccessTokenIssuer:
     Sendable
 {
     public let policy: AccessTokenPolicy
-    public let keyIdentifier: AccessTokenKeyIdentifier
-
-    private let keys: JWTKeyCollection
+    public let signingKey: AccessTokenSigningKey
 
     public init(
         signingKey: AccessTokenSigningKey,
         policy: AccessTokenPolicy
-    ) async throws {
-        let keys = JWTKeyCollection()
-
-        do {
-            let privateKey = try ES256PrivateKey(
-                pem: signingKey.privateKeyPEM
-            )
-
-            await keys.add(
-                ecdsa: privateKey,
-                kid: JWKIdentifier(
-                    string: signingKey.identifier.rawValue
-                )
-            )
-        } catch {
-            throw AccessTokenError.invalidKey
-        }
-
+    ) {
         self.policy = policy
-        self.keyIdentifier = signingKey.identifier
-        self.keys = keys
+        self.signingKey = signingKey
     }
 
     public func issue(
@@ -47,7 +27,12 @@ public struct AccessTokenIssuer:
         authenticatedAt: Date? = nil,
         issuedAt: Date = Date(),
         tokenIdentifier: AccessTokenIdentifier = .random()
-    ) async throws -> AccessToken {
+    ) throws(AccessTokenError) -> AccessToken {
+        let issuedAt = AccessTokenPayload.date(AccessTokenPayload.seconds(issuedAt))
+        let authenticatedAt = authenticatedAt.map {
+            AccessTokenPayload.date(AccessTokenPayload.seconds($0))
+        } ?? issuedAt
+
         let claims = try AccessTokenClaims(
             tokenIdentifier: tokenIdentifier,
             issuer: policy.issuer,
@@ -58,37 +43,33 @@ public struct AccessTokenIssuer:
             scopes: scopes,
             authenticationMethods: authenticationMethods,
             assurances: assurances,
-            authenticatedAt: authenticatedAt ?? issuedAt,
+            authenticatedAt: authenticatedAt,
             issuedAt: issuedAt,
             notBefore: issuedAt,
-            expiresAt: issuedAt.addingTimeInterval(
-                policy.lifetimeSeconds
-            )
+            expiresAt: issuedAt.addingTimeInterval(policy.lifetimeSeconds)
         )
 
-        let payload = JWTAccessTokenPayload(
-            claims: claims
+        let header = AccessTokenHeader(
+            alg: signingKey.algorithm.rawValue,
+            kid: signingKey.identifier.raw,
+            typ: AccessTokenHeader.type
         )
 
-        var header = JWTHeader()
-        header.typ = "JWT"
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+
+        let signingInput: String
+        let signature: Data
 
         do {
-            let encoded = try await keys.sign(
-                payload,
-                kid: JWKIdentifier(
-                    string: keyIdentifier.rawValue
-                ),
-                header: header
-            )
-
-            return try AccessToken(
-                encoded
-            )
-        } catch let error as AccessTokenError {
-            throw error
+            signingInput = Base64URL.encode(try encoder.encode(header))
+                + "."
+                + Base64URL.encode(try encoder.encode(AccessTokenPayload(claims)))
+            signature = try signingKey.signer.signature(for: Data(signingInput.utf8))
         } catch {
-            throw AccessTokenError.signingFailed
+            throw .signingFailed
         }
+
+        return try AccessToken(signingInput + "." + Base64URL.encode(signature))
     }
 }

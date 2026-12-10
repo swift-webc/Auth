@@ -29,7 +29,7 @@ extension AuthenticationFlowSuite {
                     ]
                 )
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client,
@@ -66,7 +66,7 @@ extension AuthenticationFlowSuite {
                     ]
                 )
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client,
@@ -168,7 +168,7 @@ extension AuthenticationFlowSuite {
                     ]
                 )
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client,
@@ -209,7 +209,7 @@ extension AuthenticationFlowSuite {
                     )
 
                 let token =
-                    try await fixture.issuer.issue(
+                    try fixture.issuer.issue(
                         systemIdentity:
                             fixture.systemIdentity,
                         session:
@@ -239,15 +239,15 @@ extension AuthenticationFlowSuite {
                             AccessTokenConstraints(
                                 required: .init(
                                     methods: [
-                                        .password,
-                                        .totp,
+                                        .pwd,
+                                        .otp,
                                     ]
                                 )
                             )
                     )
 
                 let token =
-                    try await fixture.issuer.issue(
+                    try fixture.issuer.issue(
                         systemIdentity:
                             fixture.systemIdentity,
                         session:
@@ -255,7 +255,7 @@ extension AuthenticationFlowSuite {
                         client:
                             fixture.client,
                         authenticationMethods: [
-                            .password,
+                            .pwd,
                         ]
                     )
 
@@ -287,7 +287,7 @@ extension AuthenticationFlowSuite {
                     )
 
                 let token =
-                    try await fixture.issuer.issue(
+                    try fixture.issuer.issue(
                         systemIdentity:
                             fixture.systemIdentity,
                         session:
@@ -295,7 +295,7 @@ extension AuthenticationFlowSuite {
                         client:
                             fixture.client,
                         authenticationMethods: [
-                            .password,
+                            .pwd,
                         ]
                     )
 
@@ -326,7 +326,7 @@ extension AuthenticationFlowSuite {
                 let issuedAt = Date()
 
                 let token =
-                    try await fixture.issuer.issue(
+                    try fixture.issuer.issue(
                         systemIdentity:
                             fixture.systemIdentity,
                         session:
@@ -371,7 +371,7 @@ extension AuthenticationFlowSuite {
                                 scope,
                             ],
                             methods: [
-                                .password,
+                                .pwd,
                             ],
                             assurances: [
                                 .multi_factor,
@@ -394,7 +394,7 @@ extension AuthenticationFlowSuite {
                 let issuedAt = Date()
 
                 let token =
-                    try await fixture.issuer.issue(
+                    try fixture.issuer.issue(
                         systemIdentity:
                             fixture.systemIdentity,
                         session:
@@ -405,7 +405,7 @@ extension AuthenticationFlowSuite {
                             fixture.readScope,
                         ],
                         authenticationMethods: [
-                            .password,
+                            .pwd,
                         ],
                         assurances: [
                             .multi_factor,
@@ -443,7 +443,7 @@ extension AuthenticationFlowSuite {
             Step("authentication context is restored after routing") {
                 let fixture = try await serverAuthenticationFixture()
 
-                let token = try await fixture.issuer.issue(
+                let token = try fixture.issuer.issue(
                     systemIdentity: fixture.systemIdentity,
                     session: fixture.session,
                     client: fixture.client
@@ -496,13 +496,13 @@ extension AuthenticationFlowSuite {
                     "b9ea606a-ce22-4ef0-9521-2f4c35a1f95b"
                 )
 
-                let firstToken = try await fixture.issuer.issue(
+                let firstToken = try fixture.issuer.issue(
                     systemIdentity: firstSystemIdentity,
                     session: fixture.session,
                     client: fixture.client
                 )
 
-                let secondToken = try await fixture.issuer.issue(
+                let secondToken = try fixture.issuer.issue(
                     systemIdentity: secondSystemIdentity,
                     session: fixture.session,
                     client: fixture.client
@@ -576,34 +576,34 @@ private func serverAuthenticationFixture(
 ) async throws -> ServerAuthenticationFixture {
     let policy = try AccessTokenPolicy(
         issuer: AccessTokenIssuerIdentifier(
-            "https://auth.depaix.systems"
+            "https://auth.example.com"
         ),
         audience: AccessTokenAudienceIdentifier(
-            "api.depaix.systems"
+            "api.example.com"
         ),
         lifetimeSeconds: 300
     )
 
-    let signingKey = try AccessTokenSigningKey(
+    let signingKey = try AccessTokenSigningKey.es256(
         identifier: AccessTokenKeyIdentifier(
             "authentication-server-test"
         ),
         privateKeyPEM: authenticationServerPrivateKeyPEM
     )
 
-    let verificationKey = try AccessTokenVerificationKey(
+    let verificationKey = try AccessTokenVerificationKey.es256(
         identifier: AccessTokenKeyIdentifier(
             "authentication-server-test"
         ),
         publicKeyPEM: authenticationServerPublicKeyPEM
     )
 
-    let issuer = try await AccessTokenIssuer(
+    let issuer = try AccessTokenIssuer(
         signingKey: signingKey,
         policy: policy
     )
 
-    let verifier = try await AccessTokenVerifier(
+    let verifier = try AccessTokenVerifier(
         verificationKeys: [
             verificationKey,
         ],
@@ -694,7 +694,7 @@ private func authenticatedRequest(
         method: .get,
         path: "/private",
         headers: [
-            "Authorization": "Bearer \(token.encoded)",
+            "Authorization": "Bearer \(token.raw)",
         ]
     )
 }
@@ -706,7 +706,7 @@ private func typedAuthenticatedRequest(
         method: .post,
         path: "/private/typed",
         headers: [
-            "Authorization": "Bearer \(token.encoded)",
+            "Authorization": "Bearer \(token.raw)",
             "Content-Type": "application/json",
         ],
         body: """

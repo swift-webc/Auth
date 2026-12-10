@@ -1,37 +1,30 @@
-import JWTKit
+import Foundation
 
+/// Verifies access tokens against a set of public keys (several during a
+/// key rotation). The key is chosen by `kid`, and the header's `alg` must be
+/// that key's algorithm: a token never chooses how it is checked.
 public struct AccessTokenVerifier:
     Sendable
 {
     public let policy: AccessTokenPolicy
 
-    private let keys: JWTKeyCollection
+    private let keys: [AccessTokenKeyIdentifier: AccessTokenVerificationKey]
 
     public init(
         verificationKeys: [AccessTokenVerificationKey],
         policy: AccessTokenPolicy
-    ) async throws {
+    ) throws(AccessTokenError) {
         guard !verificationKeys.isEmpty else {
-            throw AccessTokenError.invalidKey
+            throw .invalidKey
         }
 
-        let keys = JWTKeyCollection()
+        var keys: [AccessTokenKeyIdentifier: AccessTokenVerificationKey] = [:]
 
-        do {
-            for verificationKey in verificationKeys {
-                let publicKey = try ES256PublicKey(
-                    pem: verificationKey.publicKeyPEM
-                )
-
-                await keys.add(
-                    ecdsa: publicKey,
-                    kid: JWKIdentifier(
-                        string: verificationKey.identifier.rawValue
-                    )
-                )
+        for key in verificationKeys {
+            guard keys[key.identifier] == nil else {
+                throw .invalidKey
             }
-        } catch {
-            throw AccessTokenError.invalidKey
+            keys[key.identifier] = key
         }
 
         self.policy = policy
@@ -39,39 +32,68 @@ public struct AccessTokenVerifier:
     }
 
     public func verify(
-        _ token: AccessToken
-    ) async throws -> AccessTokenClaims {
-        let payload: JWTAccessTokenPayload
+        _ token: AccessToken,
+        at now: Date = Date()
+    ) throws(AccessTokenError) -> AccessTokenClaims {
+        let parts = token.raw.split(separator: ".", omittingEmptySubsequences: false)
+
+        guard
+            parts.count == 3,
+            let headerData = Base64URL.decode(parts[0]),
+            let payloadData = Base64URL.decode(parts[1]),
+            let signature = Base64URL.decode(parts[2]),
+            let header = try? JSONDecoder().decode(AccessTokenHeader.self, from: headerData)
+        else {
+            throw .invalidToken
+        }
+
+        guard header.typ == AccessTokenHeader.type else {
+            throw .invalidTokenType
+        }
+
+        guard
+            let identifier = try? AccessTokenKeyIdentifier(header.kid),
+            let key = keys[identifier]
+        else {
+            throw .unknownKey
+        }
+
+        guard header.alg == key.algorithm.rawValue else {
+            throw .algorithmMismatch
+        }
+
+        let signingInput = Data("\(parts[0]).\(parts[1])".utf8)
+
+        guard key.verifier.isValidSignature(signature, for: signingInput) else {
+            throw .verificationFailed
+        }
+
+        guard let payload = try? JSONDecoder().decode(AccessTokenPayload.self, from: payloadData) else {
+            throw .invalidClaims
+        }
+
+        guard payload.iss == policy.issuer.raw else {
+            throw .unexpectedIssuer
+        }
+
+        guard payload.aud == policy.audience.raw else {
+            throw .unexpectedAudience
+        }
+
+        let leeway = policy.leewaySeconds
+
+        guard now.addingTimeInterval(-leeway) < AccessTokenPayload.date(payload.exp) else {
+            throw .expired
+        }
+
+        guard now.addingTimeInterval(leeway) >= AccessTokenPayload.date(payload.nbf) else {
+            throw .notYetValid
+        }
 
         do {
-            payload = try await keys.verify(
-                token.encoded,
-                as: JWTAccessTokenPayload.self
-            )
+            return try payload.claims()
         } catch {
-            throw AccessTokenError.verificationFailed
-        }
-
-        guard payload.iss.value == policy.issuer.rawValue else {
-            throw AccessTokenError.unexpectedIssuer
-        }
-
-        guard payload.aud.value.contains(
-            policy.audience.rawValue
-        ) else {
-            throw AccessTokenError.unexpectedAudience
-        }
-
-        guard payload.typ == "access" else {
-            throw AccessTokenError.invalidTokenType
-        }
-
-        do {
-            return try payload.accessTokenClaims()
-        } catch let error as AccessTokenError {
-            throw error
-        } catch {
-            throw AccessTokenError.invalidClaims
+            throw .invalidClaims
         }
     }
 }

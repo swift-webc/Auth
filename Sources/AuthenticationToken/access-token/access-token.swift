@@ -1,14 +1,18 @@
+import Primitives
+
+/// An encoded access token: a compact JWS, three base64url segments.
+/// Parsing checks the shape only; `AccessTokenVerifier` checks the rest.
 public struct AccessToken:
+    CodableInvariant,
     Sendable,
-    Codable,
     Hashable
 {
-    public let encoded: String
+    public let raw: String
 
     public init(
-        _ encoded: String
-    ) throws {
-        let parts = encoded.split(
+        _ raw: String
+    ) throws(AccessTokenError) {
+        let parts = raw.split(
             separator: ".",
             omittingEmptySubsequences: false
         )
@@ -16,60 +20,12 @@ public struct AccessToken:
         guard
             parts.count == 3,
             parts.allSatisfy({ part in
-                !part.isEmpty && Self.isBase64URL(part)
+                !part.isEmpty && part.utf8.allSatisfy(Base64URL.isAlphabet)
             })
         else {
-            throw AccessTokenError.invalidToken
+            throw .invalidToken
         }
 
-        self.encoded = encoded
-    }
-
-    public init(
-        from decoder: Decoder
-    ) throws {
-        let container = try decoder.singleValueContainer()
-        let encoded = try container.decode(
-            String.self
-        )
-
-        do {
-            try self.init(encoded)
-        } catch {
-            throw DecodingError.dataCorruptedError(
-                in: container,
-                debugDescription: "Invalid encoded access token."
-            )
-        }
-    }
-
-    public func encode(
-        to encoder: Encoder
-    ) throws {
-        var container = encoder.singleValueContainer()
-
-        try container.encode(
-            encoded
-        )
-    }
-}
-
-private extension AccessToken {
-    static func isBase64URL(
-        _ value: Substring
-    ) -> Bool {
-        value.utf8.allSatisfy { byte in
-            switch byte {
-            case 0x30...0x39,
-                 0x41...0x5A,
-                 0x61...0x7A,
-                 0x2D,
-                 0x5F:
-                return true
-
-            default:
-                return false
-            }
-        }
+        self.raw = raw
     }
 }

@@ -18,12 +18,12 @@ extension AuthenticationFlowSuite {
                 "authentication method parses"
             ) {
                 let value = try AuthenticationMethod(
-                    parsing: "recovery_code"
+                    parsing: "recovery"
                 )
 
                 try Expect.equal(
                     value,
-                    .recovery_code,
+                    .recovery,
                     "authentication.method.parse"
                 )
             }
@@ -59,8 +59,8 @@ extension AuthenticationFlowSuite {
             ) {
                 let values = try parseEnumSet(
                     [
-                        "password",
-                        "totp",
+                        "pwd",
+                        "otp",
                     ],
                     as: AuthenticationMethod.self
                 )
@@ -68,8 +68,8 @@ extension AuthenticationFlowSuite {
                 try Expect.equal(
                     values,
                     [
-                        .password,
-                        .totp,
+                        .pwd,
+                        .otp,
                     ],
                     "authentication.method-set.parse"
                 )

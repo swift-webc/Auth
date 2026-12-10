@@ -1,45 +1,22 @@
+import Primitives
+
+/// A self-contained Argon2id PHC string (`$argon2id$v=19$m=…,t=…,p=…$salt$hash`),
+/// as stored in `password_credentials.password_hash`.
 public struct PasswordHash:
+    CodableInvariant,
     Sendable,
-    Hashable,
-    Codable
+    Hashable
 {
-    /// Self-contained Argon2id PHC string suitable for database storage.
-    public let encoded: String
+    public let raw: String
 
     public init(
-        _ encoded: String
-    ) throws {
-        guard Self.isSupported(encoded) else {
-            throw PasswordError.invalidEncodedHash
+        _ raw: String
+    ) throws(PasswordError) {
+        guard Self.isSupported(raw) else {
+            throw .invalidEncodedHash
         }
 
-        self.encoded = encoded
-    }
-
-    public init(
-        from decoder: Decoder
-    ) throws {
-        let container = try decoder.singleValueContainer()
-        let encoded = try container.decode(String.self)
-
-        do {
-            try self.init(encoded)
-        } catch {
-            throw DecodingError.dataCorruptedError(
-                in: container,
-                debugDescription: "Invalid or unsupported encoded password hash."
-            )
-        }
-    }
-
-    public func encode(
-        to encoder: Encoder
-    ) throws {
-        var container = encoder.singleValueContainer()
-
-        try container.encode(
-            encoded
-        )
+        self.raw = raw
     }
 }
 

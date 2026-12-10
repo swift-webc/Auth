@@ -16,5 +16,8 @@ enum AuthenticationFlowSuite:
         accessTokenFlow,
         accessTokenConstraintsFlow,
         serverAccessTokenProtectionFlow,
+        mldsaAccessTokenFlow,
+        sessionSecretFlow,
+        factorFlow,
     ]
 }

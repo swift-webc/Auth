@@ -1,14 +1,21 @@
 import Primitives
 
-public struct ClientIdentifier: ValidatedStringIdentifier {
-    public let rawValue: String
+/// The site or service a session belongs to (`clients.identifier`).
+public struct ClientIdentifier:
+    CodableInvariant,
+    Sendable,
+    Hashable,
+    CustomStringConvertible
+{
+    public let raw: String
 
     public init(
-        _ rawValue: String
-    ) throws {
-        self.rawValue = try parseStringIdentifierValue(
-            rawValue,
-            field: "client"
-        )
+        _ raw: String
+    ) throws(StringIdentifierValidationError) {
+        self.raw = try identifierText(raw, field: "client")
+    }
+
+    public var description: String {
+        raw
     }
 }
