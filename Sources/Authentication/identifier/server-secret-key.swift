@@ -129,4 +129,12 @@ public struct ServerSecretKeyRing:
     ) -> ServerSecretKey? {
         byIdentifier[identifier]
     }
+
+    /// Every key, current first: for values looked up by a keyed digest
+    /// (compute one digest per key and match any).
+    public var all: [ServerSecretKey] {
+        [current] + byIdentifier.values
+            .filter { $0.identifier != current.identifier }
+            .sorted { $0.identifier.raw < $1.identifier.raw }
+    }
 }
