@@ -108,9 +108,9 @@ extension AuthenticationFlowSuite {
                 let fixture = try await serverAuthenticationFixture()
 
                 let response = await fixture.router.route(
-                    HTTPRequest(
+                    try HTTPRequest(
                         method: .post,
-                        path: "/private/typed",
+                        target: "/private/typed",
                         body: "not-json"
                     )
                 )
@@ -126,9 +126,9 @@ extension AuthenticationFlowSuite {
                 let fixture = try await serverAuthenticationFixture()
 
                 let response = await fixture.router.route(
-                    HTTPRequest(
+                    try HTTPRequest(
                         method: .get,
-                        path: "/private"
+                        target: "/private"
                     )
                 )
 
@@ -143,9 +143,9 @@ extension AuthenticationFlowSuite {
                 let fixture = try await serverAuthenticationFixture()
 
                 let response = await fixture.router.route(
-                    HTTPRequest(
+                    try HTTPRequest(
                         method: .get,
-                        path: "/private",
+                        target: "/private",
                         headers: [
                             "Authorization": "Bearer aaa.bbb.ccc",
                         ]
@@ -467,9 +467,9 @@ extension AuthenticationFlowSuite {
                     _ = try AuthenticatedAccessToken.current()
                 }
 
-                let request = HTTPRequest(
+                let request = try HTTPRequest(
                     method: .get,
-                    path: "/outside"
+                    target: "/outside"
                 )
 
                 try Expect.equal(
@@ -692,10 +692,12 @@ private func authenticatedRequest(
 ) -> HTTPRequest {
     HTTPRequest(
         method: .get,
-        path: "/private",
-        headers: [
+        path: HTTPPath(
+            encoding: "/private"
+        ),
+        headers: HTTPHeaders([
             "Authorization": "Bearer \(token.raw)",
-        ]
+        ])
     )
 }
 
@@ -704,11 +706,13 @@ private func typedAuthenticatedRequest(
 ) -> HTTPRequest {
     HTTPRequest(
         method: .post,
-        path: "/private/typed",
-        headers: [
+        path: HTTPPath(
+            encoding: "/private/typed"
+        ),
+        headers: HTTPHeaders([
             "Authorization": "Bearer \(token.raw)",
             "Content-Type": "application/json",
-        ],
+        ]),
         body: """
         {
             "value": "typed-auth"
