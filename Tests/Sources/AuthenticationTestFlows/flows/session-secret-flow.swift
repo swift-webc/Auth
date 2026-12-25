@@ -3,8 +3,8 @@ import Foundation
 import TestFlows
 
 extension AuthenticationFlowSuite {
-    static var sessionSecretFlow: TestFlow {
-        TestFlow(
+    static var sessionSecretFlow: Test {
+        Test(
             "session-secret",
             tags: [
                 "authentication",

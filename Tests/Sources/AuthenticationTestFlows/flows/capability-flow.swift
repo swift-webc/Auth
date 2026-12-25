@@ -4,9 +4,9 @@ import TestFlows
 
 extension AuthenticationFlowSuite {
     static var capabilityFlow:
-        TestFlow
+        Test
     {
-        TestFlow(
+        Test(
             "authorization-capability",
             tags: [
                 "authentication",

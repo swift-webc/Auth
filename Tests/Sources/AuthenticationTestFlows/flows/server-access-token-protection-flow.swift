@@ -8,8 +8,8 @@ import Server
 import TestFlows
 
 extension AuthenticationFlowSuite {
-    static var serverAccessTokenProtectionFlow: TestFlow {
-        TestFlow(
+    static var serverAccessTokenProtectionFlow: Test {
+        Test(
             "server-access-token-protection",
             tags: [
                 "authentication",

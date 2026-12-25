@@ -6,9 +6,9 @@ import TestFlows
 
 extension AuthenticationFlowSuite {
     static var accessTokenConstraintsFlow:
-        TestFlow
+        Test
     {
-        TestFlow(
+        Test(
             "access-token-constraints",
             tags: [
                 "authentication",

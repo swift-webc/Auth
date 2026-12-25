@@ -3,8 +3,8 @@ import Foundation
 import TestFlows
 
 extension AuthenticationFlowSuite {
-    static var identityIdentifierFlow: TestFlow {
-        TestFlow(
+    static var identityIdentifierFlow: Test {
+        Test(
             "identity-identifiers",
             tags: [
                 "authentication",

@@ -6,9 +6,9 @@ import TestFlows
 
 extension AuthenticationFlowSuite {
     static var stringIdentifierFlow:
-        TestFlow
+        Test
     {
-        TestFlow(
+        Test(
             "string-identifiers",
             tags: [
                 "authentication",

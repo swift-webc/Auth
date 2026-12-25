@@ -1,11 +1,7 @@
 import TestFlows
 
-enum AuthenticationFlowSuite:
-    TestFlowRegistry
-{
-    static let title = "Auth"
-
-    static let flows: [TestFlow] = [
+enum AuthenticationFlowSuite {
+    static let suite = TestSuite("authentication", title: "Auth", tests: [
         authorizationFlow,
         sessionLifetimeFlow,
         capabilityFlow,
@@ -19,5 +15,5 @@ enum AuthenticationFlowSuite:
         mldsaAccessTokenFlow,
         sessionSecretFlow,
         factorFlow,
-    ]
+    ])
 }

@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AuthenticationFlowSuite {
-    static var factorFlow: TestFlow {
-        TestFlow(
+    static var factorFlow: Test {
+        Test(
             "factors",
             tags: [
                 "authentication",

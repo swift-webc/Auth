@@ -5,8 +5,8 @@ import Foundation
 import TestFlows
 
 extension AuthenticationFlowSuite {
-    static var mldsaAccessTokenFlow: TestFlow {
-        TestFlow(
+    static var mldsaAccessTokenFlow: Test {
+        Test(
             "access-token-mldsa",
             tags: [
                 "authentication",

@@ -5,9 +5,9 @@ import TestFlows
 
 extension AuthenticationFlowSuite {
     static var sessionLifetimeFlow:
-        TestFlow
+        Test
     {
-        TestFlow(
+        Test(
             "session-lifetime",
             tags: [
                 "authentication",
